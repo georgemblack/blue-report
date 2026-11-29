@@ -1,4 +1,4 @@
-# v2: how to run the engine's container. It always runs the "latest" image;
+# How to run the engine's container. It always runs the "latest" image;
 # CI pushes a new "latest" on every push to master and then redeploys the
 # service, so Terraform doesn't change when code does.
 resource "aws_ecs_task_definition" "engine" {
@@ -30,7 +30,7 @@ resource "aws_ecs_task_definition" "engine" {
         # feeds/top-day.*), where the website, feedgen and feed readers look.
         { name = "PUBLISH_BUCKET", value = "blue-report" },
         { name = "PUBLISH_PREFIX", value = "" },
-        # v1's table of link titles, shared so neither looks a page up twice.
+        # Link titles, so a page is only looked up once.
         { name = "METADATA_TABLE", value = aws_dynamodb_table.url_metadata.name },
         # Where the redirect resolver saves what it finds.
         { name = "REDIRECTS_TABLE", value = aws_dynamodb_table.redirects.name },
@@ -62,7 +62,7 @@ resource "aws_ecs_task_definition" "engine" {
   ])
 }
 
-# v2: keeps one copy of the engine running, in v1's cluster and subnets.
+# Keeps one copy of the engine running.
 resource "aws_ecs_service" "engine" {
   name            = "engine"
   cluster         = aws_ecs_cluster.blue_report.id

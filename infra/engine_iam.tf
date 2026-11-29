@@ -1,7 +1,7 @@
-# v2: this AWS account's ID, used to limit who can use the engine's roles.
+# This AWS account's ID, used to limit who can use the engine's roles.
 data "aws_caller_identity" "current" {}
 
-# v2: both engine roles can only be taken on by ECS tasks in this account.
+# Both engine roles can only be taken on by ECS tasks in this account.
 # The account check stops another account's ECS from using them.
 locals {
   engine_assume_role_policy = jsonencode({
@@ -19,14 +19,14 @@ locals {
   })
 }
 
-# v2: execution role, used by ECS itself to start the engine's container:
+# Execution role, used by ECS itself to start the engine's container:
 # pull its image, write its logs and read its secrets.
 resource "aws_iam_role" "engine_execution" {
   name               = "blue-report-engine-execution"
   assume_role_policy = local.engine_assume_role_policy
 }
 
-# v2: what the execution role may do, limited to the engine's own registry
+# What the execution role may do, limited to the engine's own registry
 # and log group.
 resource "aws_iam_role_policy" "engine_execution" {
   name = "blue-report-engine-execution"
@@ -74,14 +74,14 @@ resource "aws_iam_role_policy" "engine_execution" {
   })
 }
 
-# v2: task role, used by the engine program itself while running.
+# Task role, used by the engine program itself while running.
 resource "aws_iam_role" "engine" {
   name               = "blue-report-engine"
   assume_role_policy = local.engine_assume_role_policy
 }
 
-# v2: what the engine may do: read, write and list event files, read and
-# save link titles in v1's metadata table, read and save redirects, and read
+# What the engine may do: read, write and list event files, read and
+# save link titles, read and save redirects, and read
 # and add feed entries.
 resource "aws_iam_role_policy" "engine" {
   name = "blue-report-engine"
@@ -103,7 +103,7 @@ resource "aws_iam_role_policy" "engine" {
         Action   = "s3:ListBucket"
         Resource = aws_s3_bucket.events.arn
       },
-      # Link titles, shared with v1.
+      # Link titles.
       {
         Effect = "Allow"
         Action = [

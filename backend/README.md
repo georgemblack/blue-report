@@ -1,6 +1,6 @@
 # Blue Report v2 back-end
 
-The rebuild described in [docs/v2-plan.md](../docs/v2-plan.md). It's separate from v1 (`services/`) and doesn't import from it. The infrastructure for both is in `infra/`.
+The engine behind theblue.report, described in [docs/v2-plan.md](../docs/v2-plan.md). Its infrastructure is in `infra/`.
 
 ## Running locally
 

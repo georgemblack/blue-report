@@ -1,11 +1,11 @@
-# v2: lets GitHub Actions sign in to this AWS account with short-lived
+# Lets GitHub Actions sign in to this AWS account with short-lived
 # credentials (no stored AWS keys). There's one of these per account.
 resource "aws_iam_openid_connect_provider" "github" {
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
 }
 
-# v2: role used by .github/workflows/engine.yml, only for pushes to master
+# Role used by .github/workflows/engine.yml, only for pushes to master
 # in this repository.
 resource "aws_iam_role" "github_deploy" {
   name = "blue-report-github-deploy"
@@ -28,7 +28,7 @@ resource "aws_iam_role" "github_deploy" {
   })
 }
 
-# v2: what the deploy workflow may do: push images to the engine's registry
+# What the deploy workflow may do: push images to the engine's registry
 # and redeploy the engine service. Nothing else.
 resource "aws_iam_role_policy" "github_deploy" {
   name = "blue-report-github-deploy"

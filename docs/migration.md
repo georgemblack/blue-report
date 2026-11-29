@@ -6,7 +6,7 @@ Backfilling v1's event history is separate; see [backfill.md](backfill.md). The 
 
 ## Switched over (2026-11-29)
 
-v2 now powers the site. v1's aggregation schedules are turned off, v2 publishes `data/top-links.json` and `feeds/top-day.*` (no prefix), the feed history was copied from v1, the `engine/` files were removed from R2, and `v2.theblue.report` was dropped from the website worker. What's left is shutting v1 down (section 5).
+v2 now powers the site. v1's aggregation schedules are turned off, v2 publishes `data/top-links.json` and `feeds/top-day.*` (no prefix), the feed history was copied from v1, the `engine/` files were removed from R2, and `v2.theblue.report` was dropped from the website worker. v1 was shut down the same day: its services, schedules, cache, queues, IAM roles, secrets, container images and DynamoDB tables (except the shared titles table) are gone, and `services/` was removed from the repository. Only `blue-report-assets`, v1's event files, is kept until the backfill ([backfill.md](backfill.md)) is done.
 
 ## Where things stood before the switch (2026-11-27)
 

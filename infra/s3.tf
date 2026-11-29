@@ -2,6 +2,8 @@ resource "aws_s3_bucket" "terraform" {
   bucket = "blue-report-terraform"
 }
 
+# v1's saved events (events/), kept until they're backfilled into the
+# engine's bucket (see docs/backfill.md). Nothing writes here any more.
 resource "aws_s3_bucket" "assets" {
   bucket = "blue-report-assets"
 }
@@ -19,20 +21,6 @@ resource "aws_s3_bucket_policy" "assets" {
   policy = jsonencode({
     Version = "2012-10-17",
     Statement = [
-      {
-        Sid    = "ReadAndWrite",
-        Effect = "Allow",
-        Principal = {
-          AWS = aws_iam_role.service.arn
-        },
-        Action = [
-          "s3:PutObject",
-          "s3:PutObjectAcl",
-          "s3:GetObject",
-          "s3:ListBucket"
-        ],
-        Resource = ["${aws_s3_bucket.assets.arn}/*", "${aws_s3_bucket.assets.arn}"]
-      },
       {
         Sid       = "DenyInsecureConnections",
         Effect    = "Deny",
@@ -98,60 +86,3 @@ resource "aws_s3_bucket_lifecycle_configuration" "assets" {
 
 }
 
-resource "aws_s3_bucket" "test" {
-  bucket = "blue-report-test"
-}
-
-resource "aws_s3_bucket_ownership_controls" "test" {
-  bucket = aws_s3_bucket.test.id
-
-  rule {
-    object_ownership = "BucketOwnerEnforced"
-  }
-}
-
-resource "aws_s3_bucket_policy" "test" {
-  bucket = aws_s3_bucket.test.id
-  policy = jsonencode({
-    Version = "2012-10-17",
-    Statement = [
-      {
-        Sid    = "ReadAndWrite",
-        Effect = "Allow",
-        Principal = {
-          AWS = aws_iam_role.service.arn
-        },
-        Action = [
-          "s3:PutObject",
-          "s3:PutObjectAcl",
-          "s3:GetObject"
-        ],
-        Resource = "${aws_s3_bucket.test.arn}/*"
-      },
-      {
-        Sid       = "DenyInsecureConnections",
-        Effect    = "Deny",
-        Principal = "*",
-        Action    = ["s3:*"],
-        Resource  = "${aws_s3_bucket.test.arn}/*",
-        Condition = {
-          Bool = {
-            "aws:SecureTransport" = "false"
-          }
-        }
-      },
-      {
-        Sid       = "DenyUnencryptedObjectUploads",
-        Effect    = "Deny",
-        Principal = "*",
-        Action    = "s3:PutObject",
-        Resource  = "${aws_s3_bucket.test.arn}/*",
-        Condition = {
-          StringNotEquals = {
-            "s3:x-amz-server-side-encryption" = "AES256"
-          }
-        }
-      }
-    ]
-  })
-}

@@ -1,4 +1,4 @@
-# v2: container images for the back-end (built from backend/). Each build is
+# Container images for the back-end (built from backend/). Each build is
 # tagged with its git commit hash, and those tags can't be overwritten, so a
 # hash always means one build. The one exception is "latest", which CI moves
 # to each new build; the ECS task definition runs "latest".
@@ -17,7 +17,7 @@ resource "aws_ecr_repository" "registry" {
   }
 }
 
-# v2: keep the last 10 images, which is plenty to roll back to.
+# Keep the last 10 images, which is plenty to roll back to.
 resource "aws_ecr_lifecycle_policy" "registry" {
   repository = aws_ecr_repository.registry.name
 

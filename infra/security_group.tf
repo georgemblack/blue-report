@@ -1,6 +1,5 @@
-# v2: security group for intake, in the VPC shared with v1. Intake only
-# makes outbound connections (Jetstream, S3, ECR, logs, R2 and so on), so
-# nothing is allowed in.
+# Security group for the engine. It only makes outbound connections
+# (Jetstream, S3, ECR, logs, R2 and so on), so nothing is allowed in.
 resource "aws_security_group" "sg" {
   name        = "blue-report-sg"
   description = "Intake: outbound only"
@@ -11,7 +10,7 @@ resource "aws_security_group" "sg" {
   }
 }
 
-# v2: allow all outbound traffic, over IPv4.
+# Allow all outbound traffic, over IPv4.
 resource "aws_vpc_security_group_egress_rule" "sg_all_outbound" {
   security_group_id = aws_security_group.sg.id
   description       = "All outbound traffic"

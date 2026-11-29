@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Copied from v1 (services/pkg/app/format.go).
+// Copied from v1.
 
 var badPrefixes = []string{
 	"BREAKING:",
