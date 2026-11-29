@@ -4,7 +4,11 @@ The v2 engine (`backend/`) is built and running in production alongside v1 (`ser
 
 Backfilling v1's event history is separate; see [backfill.md](backfill.md). The switch-over doesn't depend on it, but **v1's event files must not be deleted until the backfill is done.**
 
-## Where things stand (2026-11-27)
+## Switched over (2026-11-29)
+
+v2 now powers the site. v1's aggregation schedules are turned off, v2 publishes `data/top-links.json` and `feeds/top-day.*` (no prefix), the feed history was copied from v1, the `engine/` files were removed from R2, and `v2.theblue.report` was dropped from the website worker. What's left is shutting v1 down (section 5).
+
+## Where things stood before the switch (2026-11-27)
 
 | | v1 (live site) | v2 (parallel run) |
 |---|---|---|

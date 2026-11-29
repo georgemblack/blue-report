@@ -136,6 +136,8 @@ resource "aws_ecs_task_definition" "blue_report_site_aggregation" {
 
 resource "aws_scheduler_schedule" "blue_report_link_aggregation" {
   name                = "blue-report-link-aggregation-schedule"
+  # Turned off at the switch to the v2 engine, which now publishes the site's data.
+  state               = "DISABLED"
   schedule_expression = "rate(1 hours)"
 
   flexible_time_window {
@@ -170,6 +172,8 @@ resource "aws_scheduler_schedule" "blue_report_link_aggregation" {
 
 resource "aws_scheduler_schedule" "blue_report_site_aggregation" {
   name                = "blue-report-site-aggregation-schedule"
+  # Turned off at the switch to the v2 engine, which now publishes the site's data.
+  state               = "DISABLED"
   schedule_expression = "rate(1 days)"
 
   flexible_time_window {

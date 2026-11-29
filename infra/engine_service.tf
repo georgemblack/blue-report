@@ -26,10 +26,10 @@ resource "aws_ecs_task_definition" "engine" {
 
       environment = [
         { name = "EVENTS_BUCKET", value = aws_s3_bucket.events.bucket },
-        # v1's R2 bucket, shared for now. Everything goes under "engine/",
-        # so v1's files are never overwritten.
+        # The site's R2 bucket. Files go at the top (data/top-links.json,
+        # feeds/top-day.*), where the website, feedgen and feed readers look.
         { name = "PUBLISH_BUCKET", value = "blue-report" },
-        { name = "PUBLISH_PREFIX", value = "engine/" },
+        { name = "PUBLISH_PREFIX", value = "" },
         # v1's table of link titles, shared so neither looks a page up twice.
         { name = "METADATA_TABLE", value = aws_dynamodb_table.url_metadata.name },
         # Where the redirect resolver saves what it finds.
