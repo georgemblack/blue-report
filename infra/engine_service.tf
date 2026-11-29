@@ -5,8 +5,8 @@ resource "aws_ecs_task_definition" "engine" {
   family                   = "blue-report-engine"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = 512  # 0.5 vCPU, to start; adjust after measuring
-  memory                   = 2048 # MB
+  cpu                      = 512  # 0.5 vCPU
+  memory                   = 4096 # MB; a full week of rankings needs about 1.3 GB
   task_role_arn            = aws_iam_role.engine.arn
   execution_role_arn       = aws_iam_role.engine_execution.arn
 
@@ -37,8 +37,8 @@ resource "aws_ecs_task_definition" "engine" {
         # Where the feed of top links is kept.
         { name = "FEED_TABLE", value = aws_dynamodb_table.feed_entries.name },
         # Make Go's garbage collector work harder as memory nears the
-        # task's limit, instead of the task being killed (~85% of 2 GB).
-        { name = "GOMEMLIMIT", value = "1740MiB" },
+        # task's limit, instead of the task being killed (~85% of 4 GB).
+        { name = "GOMEMLIMIT", value = "3480MiB" },
       ]
 
       secrets = [
@@ -71,11 +71,15 @@ resource "aws_ecs_service" "engine" {
   # Exactly one copy (see the deployment settings below).
   desired_count = 1
 
-  # On-demand Fargate during the parallel run; Spot can come later.
+  # Fargate Spot, about 70% cheaper than on-demand. When AWS needs the
+  # capacity back it sends SIGTERM two minutes ahead; the engine saves its
+  # events and stops, and ECS starts a new task, which resumes from them.
   capacity_provider_strategy {
-    capacity_provider = "FARGATE"
+    capacity_provider = "FARGATE_SPOT"
     weight            = 1
   }
+  # Needed for Terraform to change the capacity provider in place.
+  force_new_deployment = true
 
   # Never run two copies at once (they'd both read Jetstream and write
   # events): stop the old task before starting the new one.
