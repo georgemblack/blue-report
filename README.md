@@ -10,7 +10,7 @@ If you have any questions, please [reach out to me on Bluesky](https://bsky.app/
 - `website/`: theblue.report, an Astro site on Cloudflare Workers that reads `top-links.json`. Workers Builds deploys it on every push.
 - `feedgen/`: the Bluesky feed generator at feedgen.theblue.report, also a Cloudflare Worker, built and deployed with the Cloudflare CLI (`cf`).
 - `infra/`: the AWS infrastructure (Terraform).
-- `docs/`: the event file format ([event-schema.md](docs/event-schema.md)) and ideas for later ([future-enhancements.md](docs/future-enhancements.md)).
+- `docs/`: the event file format ([event-schema.md](docs/event-schema.md)), ideas for later ([future-enhancements.md](docs/future-enhancements.md)), and the plan for moving the website off Wrangler ([website-cf-cli.md](docs/website-cf-cli.md)).
 
 ## Running the engine locally
 
