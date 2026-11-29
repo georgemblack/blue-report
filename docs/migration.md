@@ -2,11 +2,9 @@
 
 The v2 engine (`backend/`) is built and running in production alongside v1 (`services/`). This document covers the rest of the move: protecting the parallel run, watching production, comparing v2 with v1, switching over, and shutting v1 down.
 
-Backfilling v1's event history is separate; see [backfill.md](backfill.md). The switch-over doesn't depend on it, but **v1's event files must not be deleted until the backfill is done.**
-
 ## Switched over (2026-11-29)
 
-v2 now powers the site. v1's aggregation schedules are turned off, v2 publishes `data/top-links.json` and `feeds/top-day.*` (no prefix), the feed history was copied from v1, the `engine/` files were removed from R2, and `v2.theblue.report` was dropped from the website worker. v1 was shut down the same day: its services, schedules, cache, queues, IAM roles, secrets, container images and DynamoDB tables (except the shared titles table) are gone, and `services/` was removed from the repository. Only `blue-report-assets`, v1's event files, is kept until the backfill ([backfill.md](backfill.md)) is done.
+v2 now powers the site. v1's aggregation schedules are turned off, v2 publishes `data/top-links.json` and `feeds/top-day.*` (no prefix), the feed history was copied from v1, the `engine/` files were removed from R2, and `v2.theblue.report` was dropped from the website worker. v1 was shut down the same day: its services, schedules, cache, queues, IAM roles, secrets, container images and DynamoDB tables (except the shared titles table) are gone, and `services/` was removed from the repository. The backfill of v1's events was dropped, and `blue-report-assets` (v1's event files) was deleted too.
 
 ## Where things stood before the switch (2026-11-27)
 
@@ -107,7 +105,6 @@ Wait a week or so after the switch, in case something needs v1. Then remove v1's
 - **`blue-report-url-metadata`**, the titles table, which the engine shares
 - **The `blue-report` R2 bucket**, including `thumbnails/`
 - **The VPC, cluster and security group**, which the engine shares
-- **`blue-report-assets`, v1's events bucket,** until the backfill is finished and checked. After that, decide whether to delete v1's event files or keep them in cold storage.
 
 **Then tidy up the repository:**
 - Delete `services/`, along with any v1 build or deploy scripts.

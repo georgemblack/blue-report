@@ -41,11 +41,11 @@ resource "aws_ecs_task_definition" "engine" {
       ]
 
       secrets = [
-        { name = "R2_ACCOUNT_ID", valueFrom = aws_ssm_parameter.cloudflare_account_id.arn },
+        # Used for both R2 and Browser Run.
+        { name = "CLOUDFLARE_ACCOUNT_ID", valueFrom = aws_ssm_parameter.cloudflare_account_id.arn },
         { name = "R2_ACCESS_KEY_ID", valueFrom = aws_ssm_parameter.r2_access_key_id.arn },
         { name = "R2_SECRET_ACCESS_KEY", valueFrom = aws_ssm_parameter.r2_secret_access_key.arn },
         # For Browser Run, which finds titles and images CardyB can't.
-        { name = "CLOUDFLARE_ACCOUNT_ID", valueFrom = aws_ssm_parameter.cloudflare_account_id.arn },
         { name = "CLOUDFLARE_API_TOKEN", valueFrom = aws_ssm_parameter.cloudflare_api_token.arn },
       ]
 

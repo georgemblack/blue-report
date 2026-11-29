@@ -57,7 +57,7 @@ func publishStore(ctx context.Context, cfg config.Config) (published store.Store
 		return nil, "", fmt.Errorf("loading r2 config: %w", err)
 	}
 	client := s3.NewFromConfig(r2Cfg, func(o *s3.Options) {
-		o.BaseEndpoint = aws.String(fmt.Sprintf("https://%s.r2.cloudflarestorage.com", cfg.R2AccountID))
+		o.BaseEndpoint = aws.String(fmt.Sprintf("https://%s.r2.cloudflarestorage.com", cfg.CloudflareAccountID))
 		// Only send and check checksums where the API requires them, since
 		// R2 doesn't support every checksum the SDK would add by default.
 		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired

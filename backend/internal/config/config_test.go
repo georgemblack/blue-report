@@ -22,15 +22,15 @@ func TestDefaultsAreLocal(t *testing.T) {
 
 func TestBuckets(t *testing.T) {
 	c, err := Load(env(map[string]string{
-		"EVENTS_BUCKET":        "blue-report-events",
-		"PUBLISH_BUCKET":       "blue-report",
-		"R2_ACCOUNT_ID":        "acct",
-		"R2_ACCESS_KEY_ID":     "id",
-		"R2_SECRET_ACCESS_KEY": "secret",
-		"METADATA_TABLE":       "blue-report-url-metadata",
-		"REDIRECTS_TABLE":      "blue-report-redirects",
-		"FEED_TABLE":           "blue-report-feed-entries",
-		"CLOUDFLARE_API_TOKEN": "token",
+		"EVENTS_BUCKET":         "blue-report-events",
+		"PUBLISH_BUCKET":        "blue-report",
+		"CLOUDFLARE_ACCOUNT_ID": "acct",
+		"R2_ACCESS_KEY_ID":      "id",
+		"R2_SECRET_ACCESS_KEY":  "secret",
+		"METADATA_TABLE":        "blue-report-url-metadata",
+		"REDIRECTS_TABLE":       "blue-report-redirects",
+		"FEED_TABLE":            "blue-report-feed-entries",
+		"CLOUDFLARE_API_TOKEN":  "token",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -41,7 +41,7 @@ func TestBuckets(t *testing.T) {
 }
 
 func TestPublishBucketNeedsR2Credentials(t *testing.T) {
-	_, err := Load(env(map[string]string{"PUBLISH_BUCKET": "blue-report", "R2_ACCOUNT_ID": "acct"}))
+	_, err := Load(env(map[string]string{"PUBLISH_BUCKET": "blue-report", "CLOUDFLARE_ACCOUNT_ID": "acct"}))
 	if err == nil {
 		t.Fatal("want an error")
 	}
@@ -50,7 +50,7 @@ func TestPublishBucketNeedsR2Credentials(t *testing.T) {
 			t.Errorf("error %q doesn't mention %s", err, name)
 		}
 	}
-	if strings.Contains(err.Error(), "R2_ACCOUNT_ID is") {
+	if strings.Contains(err.Error(), "CLOUDFLARE_ACCOUNT_ID is") {
 		t.Errorf("error %q mentions a variable that was set", err)
 	}
 }

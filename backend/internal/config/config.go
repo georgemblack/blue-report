@@ -19,8 +19,8 @@ type Config struct {
 	PublishBucket string
 	PublishDir    string
 
-	// R2 credentials, required when PUBLISH_BUCKET is set.
-	R2AccountID       string
+	// R2 credentials, required when PUBLISH_BUCKET is set (along with
+	// CLOUDFLARE_ACCOUNT_ID, which is part of R2's address).
 	R2AccessKeyID     string
 	R2SecretAccessKey string
 
@@ -35,8 +35,9 @@ type Config struct {
 	// it, the feed is only kept in memory.
 	FeedTable string
 
-	// For Cloudflare Browser Run, which finds titles and images CardyB
-	// can't. Without both, only CardyB is used.
+	// The Cloudflare account, for R2 and Browser Run. Browser Run, which
+	// finds titles and images CardyB can't, also needs the API token;
+	// without both, only CardyB is used.
 	CloudflareAccountID string
 	CloudflareAPIToken  string
 
@@ -56,7 +57,6 @@ func Load(getenv func(string) string) (Config, error) {
 		DataDir:             or("DATA_DIR", "local-data"),
 		PublishBucket:       getenv("PUBLISH_BUCKET"),
 		PublishDir:          or("PUBLISH_DIR", "local-data/published"),
-		R2AccountID:         getenv("R2_ACCOUNT_ID"),
 		R2AccessKeyID:       getenv("R2_ACCESS_KEY_ID"),
 		R2SecretAccessKey:   getenv("R2_SECRET_ACCESS_KEY"),
 		MetadataTable:       getenv("METADATA_TABLE"),
@@ -70,9 +70,9 @@ func Load(getenv func(string) string) (Config, error) {
 	if c.PublishBucket != "" {
 		var missing []error
 		for name, v := range map[string]string{
-			"R2_ACCOUNT_ID":        c.R2AccountID,
-			"R2_ACCESS_KEY_ID":     c.R2AccessKeyID,
-			"R2_SECRET_ACCESS_KEY": c.R2SecretAccessKey,
+			"CLOUDFLARE_ACCOUNT_ID": c.CloudflareAccountID,
+			"R2_ACCESS_KEY_ID":      c.R2AccessKeyID,
+			"R2_SECRET_ACCESS_KEY":  c.R2SecretAccessKey,
 		} {
 			if v == "" {
 				missing = append(missing, fmt.Errorf("%s is required when PUBLISH_BUCKET is set", name))
