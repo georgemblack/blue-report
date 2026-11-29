@@ -181,9 +181,6 @@ func TestWriter(t *testing.T) {
 	if got, _ := Decode(data); fmt.Sprint(got) != fmt.Sprint(second) {
 		t.Fatalf("second file = %+v", got)
 	}
-	if w.LastWrite().IsZero() {
-		t.Fatal("LastWrite not set")
-	}
 }
 
 // flakyStore fails the first n Puts.

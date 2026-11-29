@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"sync/atomic"
 	"time"
 
 	"github.com/georgemblack/blue-report/backend/internal/event"
@@ -19,8 +18,6 @@ type Writer struct {
 	// How long to wait before retrying a failed upload. The wait doubles
 	// after each failure, up to retryMax.
 	retryMin, retryMax time.Duration
-
-	lastWrite atomic.Int64 // when the last file was saved, in Unix nanoseconds
 }
 
 func NewWriter(s store.Store, logger *slog.Logger) *Writer {
@@ -56,7 +53,6 @@ func (w *Writer) Run(ctx context.Context, batches <-chan []event.Event) error {
 			}
 			return fmt.Errorf("eventlog: stopped before saving %d events: %w", unsaved, err)
 		}
-		w.lastWrite.Store(time.Now().UnixNano())
 		w.logger.Info("saved events", "key", key, "events", len(batch), "bytes", len(data))
 	}
 	return nil
@@ -77,14 +73,4 @@ func (w *Writer) put(ctx context.Context, key string, data []byte) error {
 		}
 		wait = min(wait*2, w.retryMax)
 	}
-}
-
-// LastWrite returns when the last file was saved, or the zero time if none
-// has been. Safe to call from any goroutine.
-func (w *Writer) LastWrite() time.Time {
-	ns := w.lastWrite.Load()
-	if ns == 0 {
-		return time.Time{}
-	}
-	return time.Unix(0, ns)
 }

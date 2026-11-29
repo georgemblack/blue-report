@@ -10,7 +10,7 @@ The hydrator already uses Cloudflare Browser Run (`internal/browserrun`) when Ca
 
 `apple.news` links redirect with JavaScript, so the resolver's plain redirect check can't follow them, and it skips them today. v1 loaded these pages with Browser Rendering (Browser Run's old name) and took the first link on the page that wasn't an Apple one.
 
-- **How:** in `internal/resolve`, for Apple News links, call `/scrape` with the selector `a` and take the first `href` that isn't on an Apple host (`urltools.IsAppleURL`). Then clean and save it like any other redirect.
+- **How:** in `internal/resolve`, for Apple News links, call `/scrape` with the selector `a` and take the first `href` that isn't on an Apple host (apple.com or apple.news). Then clean and save it like any other redirect.
 - **Cost:** small. Few Apple News links reach 1,000 users, and each answer is saved for 10 days.
 
 ### Other JavaScript redirects and blocked sites
