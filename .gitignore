@@ -17,8 +17,8 @@ feedgen/.yarn/unplugged
 feedgen/.yarn/build-state.yml
 feedgen/.yarn/install-state.gz
 
-# Wrangler
-feedgen/.wrangler
+# Cloudflare CLI build output and generated types
+.cloudflare/
 
 # Local stand-in for the engine's S3 bucket and R2 (DATA_DIR, PUBLISH_DIR)
 backend/local-data/

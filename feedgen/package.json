@@ -2,16 +2,16 @@
   "name": "feedgen",
   "version": "0.0.1",
   "private": true,
+  "type": "module",
   "scripts": {
-    "deploy": "wrangler deploy",
-    "dev": "wrangler dev",
-    "start": "wrangler dev",
-    "test": "vitest"
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.19.1",
-    "vitest": "~4.1.10",
-    "wrangler": "^4"
+    "@cloudflare/vite-plugin": "2.0.0-rc.6",
+    "cf": "1.0.0-rc.6",
+    "vite": "^8.4.0"
   },
   "volta": {
     "node": "24.14.0"

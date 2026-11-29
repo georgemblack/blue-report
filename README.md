@@ -8,7 +8,7 @@ If you have any questions, please [reach out to me on Bluesky](https://bsky.app/
 
 - `backend/`: the engine, a Go program that reads Bluesky's Jetstream, ranks links, and publishes `top-links.json` and the feeds to R2. It runs on AWS (ECS Fargate Spot).
 - `website/`: theblue.report, an Astro site on Cloudflare Workers that reads `top-links.json`. Workers Builds deploys it on every push.
-- `feedgen/`: the Bluesky feed generator at feedgen.theblue.report, also a Cloudflare Worker.
+- `feedgen/`: the Bluesky feed generator at feedgen.theblue.report, also a Cloudflare Worker, built and deployed with the Cloudflare CLI (`cf`).
 - `infra/`: the AWS infrastructure (Terraform).
 - `docs/`: the event file format ([event-schema.md](docs/event-schema.md)) and ideas for later ([future-enhancements.md](docs/future-enhancements.md)).
 
@@ -69,7 +69,8 @@ go test -run='^$' -bench=. ./internal/ranking/
 ## Deploying
 
 - **Engine:** every push to `master` that changes `backend/` runs `.github/workflows/engine.yml`. It runs the tests, builds the image from `backend/Dockerfile`, pushes it to ECR, and redeploys the `engine` ECS service.
-- **Website:** Workers Builds deploys `website/` on every push.
+- **Website:** Workers Builds deploys `website/` on every push, with Wrangler.
+- **Feed generator:** Workers Builds deploys `feedgen/` on every push to `master`, with the Cloudflare CLI (`cf deploy`). Its settings are in `feedgen/cloudflare.config.ts`.
 - **Infrastructure:** changes in `infra/` aren't applied automatically. Run `terraform plan` and `terraform apply` from `infra/`.
 
 To sign in to AWS, if an SSO profile isn't set up on your machine yet:
