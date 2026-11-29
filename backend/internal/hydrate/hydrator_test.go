@@ -34,7 +34,10 @@ type fakeWeb struct {
 	posts   map[string]blueskyPost
 	cardyB  int
 	batches [][]string
-	server  *httptest.Server
+	// stall, if set, decides whether a getPosts request should hang until
+	// the client gives up, standing in for Bluesky not answering.
+	stall  func(uris []string) bool
+	server *httptest.Server
 }
 
 func newFakeWeb(t *testing.T) *fakeWeb {
@@ -64,6 +67,12 @@ func newFakeWeb(t *testing.T) *fakeWeb {
 		defer f.mu.Unlock()
 		uris := r.URL.Query()["uris"]
 		f.batches = append(f.batches, uris)
+		if f.stall != nil && f.stall(uris) {
+			f.mu.Unlock()
+			<-r.Context().Done()
+			f.mu.Lock()
+			return
+		}
 		var out struct {
 			Posts []blueskyPost `json:"posts"`
 		}
@@ -99,6 +108,7 @@ func newTestHydrator(f *fakeWeb, titles Titles, thumbs store.Store) *Hydrator {
 	h.cardyBURL = f.server.URL
 	h.cardyBDelay = 0
 	h.blueskyURL = f.server.URL
+	h.postsTimeout = 50 * time.Millisecond
 	return h
 }
 
@@ -235,9 +245,9 @@ func TestGetPostsBatches(t *testing.T) {
 		uris = append(uris, uri)
 		f.addPost(uri, "h", "t", 0, "en")
 	}
-	posts, err := newTestHydrator(f, NewMemoryTitles(), store.NewLocal(t.TempDir())).getPosts(ctx, uris)
-	if err != nil || len(posts) != 60 {
-		t.Fatalf("got %d posts, %v", len(posts), err)
+	posts, failed := newTestHydrator(f, NewMemoryTitles(), store.NewLocal(t.TempDir())).getPosts(ctx, uris)
+	if len(failed) != 0 || len(posts) != 60 {
+		t.Fatalf("got %d posts, %d failed", len(posts), len(failed))
 	}
 	var sizes []int
 	for _, b := range f.batches {
@@ -245,6 +255,61 @@ func TestGetPostsBatches(t *testing.T) {
 	}
 	if !slices.Equal(sizes, []int{25, 25, 10}) {
 		t.Errorf("batch sizes = %v", sizes)
+	}
+}
+
+// A request Bluesky doesn't answer is tried once more. If that fails too,
+// its posts are reported as failed and the other requests carry on.
+func TestGetPostsSkipsFailedRequests(t *testing.T) {
+	f := newFakeWeb(t)
+	var uris []string
+	for i := range 60 {
+		uri := fmt.Sprintf("at://did/%d", i)
+		uris = append(uris, uri)
+		f.addPost(uri, "h", "t", 0, "en")
+	}
+	// The second batch never gets an answer; the first gets one on retry.
+	tries := map[string]int{}
+	f.stall = func(batch []string) bool {
+		tries[batch[0]]++
+		return batch[0] == "at://did/25" || (batch[0] == "at://did/0" && tries[batch[0]] == 1)
+	}
+	posts, failed := newTestHydrator(f, NewMemoryTitles(), store.NewLocal(t.TempDir())).getPosts(ctx, uris)
+	if len(posts) != 35 || len(failed) != 25 {
+		t.Fatalf("got %d posts, %d failed; want 35 and 25", len(posts), len(failed))
+	}
+	if !failed["at://did/25"] || failed["at://did/0"] || failed["at://did/50"] {
+		t.Errorf("failed = %v", failed)
+	}
+	if tries["at://did/0"] != 2 || tries["at://did/25"] != 2 || tries["at://did/50"] != 1 {
+		t.Errorf("tries = %v", tries)
+	}
+}
+
+// When Bluesky doesn't answer, a link keeps the posts it had in the last
+// publish. A link it has never had posts for gets none.
+func TestRecommendedPostsKeptWhenBlueskyFails(t *testing.T) {
+	f := newFakeWeb(t)
+	f.addPost("at://b/1", "bob", "Worth reading", 100, "en")
+	f.addPost("at://c/1", "carol", "Also good", 100, "en")
+	f.cards[nyt] = [2]string{"A story", ""}
+	other := "https://example.com/b.html"
+	f.cards[other] = [2]string{"Another story", ""}
+	h := newTestHydrator(f, NewMemoryTitles(), store.NewLocal(t.TempDir()))
+
+	story := ranking.Entry{URL: nyt, Posts: []ranking.Post{{URI: "at://b/1"}}}
+	if got := h.Hydrate(ctx, []ranking.Entry{story})[nyt].Posts; len(got) != 1 {
+		t.Fatalf("first publish: %d posts", len(got))
+	}
+
+	f.stall = func([]string) bool { return true }
+	fresh := ranking.Entry{URL: other, Posts: []ranking.Post{{URI: "at://c/1"}}}
+	info := h.Hydrate(ctx, []ranking.Entry{story, fresh})
+	if got := info[nyt].Posts; len(got) != 1 || got[0].Handle != "bob" {
+		t.Errorf("kept posts = %+v", got)
+	}
+	if got := info[other].Posts; got == nil || len(got) != 0 {
+		t.Errorf("new link's posts = %+v, want none", got)
 	}
 }
 

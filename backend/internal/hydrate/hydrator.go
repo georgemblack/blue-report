@@ -68,6 +68,13 @@ type Hydrator struct {
 	// looked up when a link first appears.
 	pages map[string]page
 
+	// Recommended posts for each link in the last publish. If Bluesky
+	// doesn't answer, a link keeps the posts it had.
+	recommended map[string][]Post
+
+	// How long to wait for Bluesky's API before trying again.
+	postsTimeout time.Duration
+
 	// Links in the last publish that Browser Run has already tried. Links
 	// without a title are looked up on every publish, but Browser Run costs
 	// money, so it only tries each link once while it's published.
@@ -87,12 +94,13 @@ func New(titles Titles, thumbnails store.Store, browser Browser, logger *slog.Lo
 		browser:    browser,
 		logger:     logger,
 		// A timeout so one stuck request can't stop publishing for good.
-		client:      &http.Client{Timeout: 30 * time.Second},
-		cardyBURL:   "https://cardyb.bsky.app",
-		cardyBDelay: time.Second,
-		blueskyURL:  "https://public.api.bsky.app",
-		pages:       map[string]page{},
-		browsed:     map[string]bool{},
+		client:       &http.Client{Timeout: 30 * time.Second},
+		cardyBURL:    "https://cardyb.bsky.app",
+		cardyBDelay:  time.Second,
+		blueskyURL:   "https://public.api.bsky.app",
+		postsTimeout: 10 * time.Second,
+		pages:        map[string]page{},
+		browsed:      map[string]bool{},
 	}
 }
 
@@ -192,7 +200,8 @@ func (h *Hydrator) browse(ctx context.Context, url string) (title, image string)
 // recommend picks up to three posts for each link from its most active
 // posts, fetching them all from Bluesky together. A post is recommended if
 // it has some text, is in English, has more than 50 likes, and its author
-// doesn't already have a post recommended for the link.
+// doesn't already have a post recommended for the link. If some posts
+// couldn't be fetched, a link they belong to keeps its last posts.
 func (h *Hydrator) recommend(ctx context.Context, entries []ranking.Entry) map[string][]Post {
 	var uris []string
 	seen := map[string]bool{}
@@ -204,11 +213,7 @@ func (h *Hydrator) recommend(ctx context.Context, entries []ranking.Entry) map[s
 			}
 		}
 	}
-	// On an error, use whatever posts did arrive.
-	fetched, err := h.getPosts(ctx, uris)
-	if err != nil {
-		h.logger.Warn("couldn't get posts", "error", err)
-	}
+	fetched, failed := h.getPosts(ctx, uris)
 
 	out := make(map[string][]Post, len(entries))
 	for _, e := range entries {
@@ -217,9 +222,13 @@ func (h *Hydrator) recommend(ctx context.Context, entries []ranking.Entry) map[s
 		}
 		picked := []Post{}
 		authors := map[string]bool{}
+		missing := false
 		for _, candidate := range e.Posts {
+			if failed[candidate.URI] {
+				missing = true
+			}
 			if len(picked) == maxPosts {
-				break
+				continue
 			}
 			p, ok := fetched[candidate.URI]
 			if !ok {
@@ -232,7 +241,11 @@ func (h *Hydrator) recommend(ctx context.Context, entries []ranking.Entry) map[s
 			authors[p.Author.Handle] = true
 			picked = append(picked, Post{AtURI: p.URI, Username: p.Author.DisplayName, Handle: p.Author.Handle, Text: text})
 		}
+		if last, ok := h.recommended[e.URL]; missing && ok {
+			picked = last
+		}
 		out[e.URL] = picked
 	}
+	h.recommended = out
 	return out
 }

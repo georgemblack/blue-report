@@ -106,22 +106,37 @@ func (p blueskyPost) english() bool {
 
 // getPosts fetches posts from Bluesky's public API by their at:// addresses,
 // 25 at a time (the most one request allows). Posts that have been deleted
-// are missing from the result.
-func (h *Hydrator) getPosts(ctx context.Context, uris []string) (map[string]blueskyPost, error) {
-	posts := make(map[string]blueskyPost, len(uris))
+// are missing from the result. Each request is tried twice; if both fail,
+// that request's posts are reported in failed and the rest carry on.
+func (h *Hydrator) getPosts(ctx context.Context, uris []string) (posts map[string]blueskyPost, failed map[string]bool) {
+	posts = make(map[string]blueskyPost, len(uris))
+	failed = map[string]bool{}
 	for batch := range slices.Chunk(uris, 25) {
-		query := url.Values{"uris": batch}
+		address := h.blueskyURL + "/xrpc/app.bsky.feed.getPosts?" + url.Values{"uris": batch}.Encode()
 		var resp struct {
 			Posts []blueskyPost `json:"posts"`
 		}
-		if err := h.getJSON(ctx, h.blueskyURL+"/xrpc/app.bsky.feed.getPosts?"+query.Encode(), &resp); err != nil {
-			return posts, fmt.Errorf("getting posts: %w", err)
+		var err error
+		for range 2 {
+			reqCtx, cancel := context.WithTimeout(ctx, h.postsTimeout)
+			err = h.getJSON(reqCtx, address, &resp)
+			cancel()
+			if err == nil || ctx.Err() != nil {
+				break
+			}
+		}
+		if err != nil {
+			h.logger.Warn("couldn't get posts", "posts", len(batch), "error", err)
+			for _, u := range batch {
+				failed[u] = true
+			}
+			continue
 		}
 		for _, p := range resp.Posts {
 			posts[p.URI] = p
 		}
 	}
-	return posts, nil
+	return posts, failed
 }
 
 // get makes a GET request and returns the response if it was a 200.
