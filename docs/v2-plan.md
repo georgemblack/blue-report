@@ -143,7 +143,7 @@ Rule: **no network or disk work inside the actor.** Everything slow happens in o
 ### 5.6 `resolver` (one goroutine)
 - Takes links from the actor as they become popular, one at a time.
 - First checks DynamoDB (`blue-report-redirects`). A saved answer that hasn't expired is used as is.
-- Otherwise follows HTTP redirects (v1's `urltools.FindRedirect`, 1-second timeouts), cleans the destination, and saves the answer for **10 days**: the destination, or empty for "doesn't redirect".
+- Otherwise follows HTTP redirects (`urltools.FindRedirect`, based on v1's, with 5-second timeouts; it ignores redirects to login, consent or bot-check pages, and to the same site's front page), cleans the destination, and saves the answer for **10 days**: the destination, or empty for "doesn't redirect".
 - On a redirect, sends `Merge(source, destination)` to the actor. The destination is where the redirects finally end, so the actor never follows chains.
 - Apple News URLs are skipped for now (section 16).
 - DynamoDB is the resolver's only memory. After a restart, the rebuild hands every popular link to the resolver again, and it answers from DynamoDB.

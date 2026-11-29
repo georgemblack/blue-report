@@ -4,10 +4,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
-
-	"slices"
 )
 
 var redirectStatusCodes = []int{http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther, http.StatusTemporaryRedirect, http.StatusPermanentRedirect}
@@ -16,62 +15,60 @@ var redirectStatusCodes = []int{http.StatusMovedPermanently, http.StatusFound, h
 // i.e. Links to standard nature.com articles redirect to a redirect service, which then redirect back to the article. This is stupid.
 var noRedirectHosts = []string{"www.nature.com", "link.springer.com", "www.azcentral.com"}
 
+// Some sites (like Wikipedia) block Go's default user agent, so we name
+// ourselves instead. Pretending to be a browser doesn't help: blocking sites
+// block it too, and some shorteners (like forms.gle) then answer with a page
+// instead of a redirect.
+const userAgent = "Mozilla/5.0 (compatible; BlueReport/1.0; +https://theblue.report)"
+
+var redirectClient = &http.Client{
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+	Timeout: 5 * time.Second,
+}
+
 // FindRedirect attempts to find the destination URL from a given source URL. If no redirect is found, an empty string is returned.
 // Up to two redirects are followed. (Anything more than that is likely a scummy link.)
 func FindRedirect(input string) string {
-	var result string
-
-	// Check if host should be ignored
-	parsed, err := url.Parse(input)
-	if err == nil {
-		if slices.Contains(noRedirectHosts, parsed.Hostname()) {
-			return ""
-		}
+	if parsed, err := url.Parse(input); err == nil && slices.Contains(noRedirectHosts, parsed.Hostname()) {
+		return ""
 	}
 
-	client := &http.Client{
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-		Timeout: 1 * time.Second,
+	// Check for a first redirect. If the site doesn't answer, it could be
+	// blocking us, so assume no redirect.
+	first := nextLocation(input)
+	if first == "" || untrusted(input, first) {
+		return ""
 	}
 
-	// Check for a first redirect
-	resp, err := client.Get(input)
+	// Check for a second redirect. If there isn't a good one, the first is
+	// where the link ends.
+	second := nextLocation(first)
+	if second == "" || untrusted(input, second) {
+		return first
+	}
+	return second
+}
+
+// nextLocation requests a URL and returns where it redirects to, or "" if
+// it doesn't redirect or the request fails.
+func nextLocation(input string) string {
+	req, err := http.NewRequest(http.MethodGet, input, nil)
 	if err != nil {
-		// A valid website could be blocking us. Assume no redirect.
+		return ""
+	}
+	req.Header.Set("User-Agent", userAgent)
+	resp, err := redirectClient.Do(req)
+	if err != nil {
 		return ""
 	}
 	resp.Body.Close()
-	if !slices.Contains(redirectStatusCodes, resp.StatusCode) || resp.Header.Get("Location") == "" {
+	location := resp.Header.Get("Location")
+	if !slices.Contains(redirectStatusCodes, resp.StatusCode) || location == "" {
 		return ""
 	}
-	result = resolveLocation(input, resp.Header.Get("Location"))
-
-	// If the destination URL is a honeypot service (like TollBit), return no redirect.
-	if honeypot(result) {
-		return ""
-	}
-
-	// Check for a second redirect
-	resp, err = client.Get(result)
-	if err != nil {
-		// A valid website could be blocking us. Return the inital result.
-		return result
-	}
-	resp.Body.Close()
-	if !slices.Contains(redirectStatusCodes, resp.StatusCode) || resp.Header.Get("Location") == "" {
-		return result
-	}
-	result = resolveLocation(result, resp.Header.Get("Location"))
-
-	// If the destination URL is a honeypot service (like TollBit), return no redirect.
-	// A honeypot service is most likely detected by the first redirect – but we check again just in case.
-	if honeypot(result) {
-		return ""
-	}
-
-	return result
+	return resolveLocation(input, location)
 }
 
 // Given a URL, and the 'Location' header of its redirect, return the final destination URL. Examples:
@@ -105,11 +102,48 @@ func resolveLocation(originalURL, location string) string {
 	return fmt.Sprintf("%s/%s", originalURL, location)
 }
 
-// Determine if a URL is a honeypot service (i.e. 'tollbit.')
-func honeypot(input string) bool {
-	parsed, err := url.Parse(input)
+// Path segments of pages a site sends visitors it won't serve (a login
+// wall, a cookie consent page, a bot check), rather than a real new home
+// for the link. For example, Instagram sends us to /accounts/login/.
+var wallSegments = []string{
+	"login", "signin", "sign-in", "sign_in", "auth", "authorize", "sso",
+	"consent", "captcha", "challenge", "checkpoint", "verify",
+}
+
+// Sites that only exist for sign-in or consent pages.
+var wallHosts = []string{"accounts.google.com", "consent.google.com", "consent.youtube.com", "guce.yahoo.com"}
+
+// untrusted reports whether a redirect from source to destination should be
+// ignored: it lands on a honeypot service (like TollBit), a login, consent
+// or bot-check page, or the front page of the same site when the link was
+// to a specific page (usually a deleted article or a blocked request).
+func untrusted(source, destination string) bool {
+	dest, err := url.Parse(destination)
+	if err != nil {
+		return true
+	}
+	host := dest.Hostname()
+	if strings.HasPrefix(host, "tollbit.") || slices.Contains(wallHosts, host) {
+		return true
+	}
+	for segment := range strings.SplitSeq(strings.ToLower(dest.Path), "/") {
+		if slices.Contains(wallSegments, segment) {
+			return true
+		}
+	}
+	src, err := url.Parse(source)
 	if err != nil {
 		return false
 	}
-	return strings.HasPrefix(parsed.Hostname(), "tollbit.")
+	return frontPage(dest) && !frontPage(src) && site(dest) == site(src)
+}
+
+func frontPage(u *url.URL) bool {
+	return u.Path == "" || u.Path == "/"
+}
+
+// site is a URL's host without "www.", so example.com and www.example.com
+// count as the same site.
+func site(u *url.URL) string {
+	return strings.TrimPrefix(u.Hostname(), "www.")
 }

@@ -43,7 +43,7 @@ ORDER BY time_us DESC LIMIT 20;
 - `internal/store`: saves and reads whole files by key. A local folder, or an S3 bucket (also used for R2).
 - `internal/stream`: reads Jetstream v2 using Bluesky's official client library, and turns its events into posts, quotes, reposts and likes, dropping everything we don't count.
 - `internal/translations`: remembers where links redirect, so interactions are credited to the final link.
-- `internal/urltools`: URL cleaning, the ignore list and redirect lookup, copied from v1.
+- `internal/urltools`: URL cleaning, the ignore list (copied from v1) and redirect lookup (based on v1's, but it ignores login walls and similar pages).
 
 ## Deploying
 
