@@ -20,6 +20,9 @@ feedgen/.yarn/install-state.gz
 # Wrangler
 feedgen/.wrangler
 
+# Local stand-in for the engine's S3 bucket and R2 (DATA_DIR, PUBLISH_DIR)
+backend/local-data/
+
 # Custom
 publish.sh
 .wrangler
