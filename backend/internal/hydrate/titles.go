@@ -18,8 +18,8 @@ type Titles interface {
 	Put(ctx context.Context, url, title string) error
 }
 
-// DynamoTitles keeps titles in v1's DynamoDB table (blue-report-url-metadata),
-// so v1 and v2 share them. Items look like
+// DynamoTitles keeps titles in DynamoDB (blue-report-url-metadata, first
+// filled by v1). Items look like
 // {urlHash: <urlKey>, url: <url>, title: <title>}.
 type DynamoTitles struct {
 	client *dynamodb.Client

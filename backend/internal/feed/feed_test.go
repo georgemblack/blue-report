@@ -20,7 +20,7 @@ var (
 func newTest(t *testing.T) (*Feed, *MemoryStore, store.Store) {
 	entries := NewMemoryStore()
 	files := store.NewLocal(t.TempDir())
-	return New(entries, files, "https://data.theblue.report/engine/", slog.New(slog.NewTextHandler(io.Discard, nil))), entries, files
+	return New(entries, files, "https://data.theblue.report/", slog.New(slog.NewTextHandler(io.Discard, nil))), entries, files
 }
 
 func link(n string) Entry {
@@ -134,7 +134,7 @@ func TestAtom(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`<link href="https://data.theblue.report/engine/feeds/top-day.xml" rel="self">`,
+		`<link href="https://data.theblue.report/feeds/top-day.xml" rel="self">`,
 		`<id>https://example.com/a</id>`,
 		`<name>example.com</name>`,
 	} {

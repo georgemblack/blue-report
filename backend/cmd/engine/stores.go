@@ -38,17 +38,14 @@ func eventStore(awsCfg aws.Config, cfg config.Config) (store.Store, string) {
 	if cfg.EventsBucket == "" {
 		return store.NewLocal(cfg.DataDir), "folder " + cfg.DataDir
 	}
-	return store.NewS3(s3.NewFromConfig(awsCfg), cfg.EventsBucket, ""), "s3://" + cfg.EventsBucket
+	return store.NewS3(s3.NewFromConfig(awsCfg), cfg.EventsBucket), "s3://" + cfg.EventsBucket
 }
 
-// publishStores returns where public files go: the R2 bucket if one is
-// configured, otherwise a local folder. The first store is for the engine's
-// own files (under PUBLISH_PREFIX); the second is the top of the bucket,
-// where thumbnails shared with v1 live.
-func publishStores(ctx context.Context, cfg config.Config) (published, thumbnails store.Store, where string, err error) {
+// publishStore returns where public files go: the R2 bucket if one is
+// configured, otherwise a local folder.
+func publishStore(ctx context.Context, cfg config.Config) (published store.Store, where string, err error) {
 	if cfg.PublishBucket == "" {
-		local := store.NewLocal(cfg.PublishDir)
-		return local, local, "folder " + cfg.PublishDir, nil
+		return store.NewLocal(cfg.PublishDir), "folder " + cfg.PublishDir, nil
 	}
 	// R2 speaks the S3 API, at an address that includes the Cloudflare
 	// account ID, with its own access keys and the region "auto".
@@ -57,7 +54,7 @@ func publishStores(ctx context.Context, cfg config.Config) (published, thumbnail
 		awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(cfg.R2AccessKeyID, cfg.R2SecretAccessKey, "")),
 	)
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("loading r2 config: %w", err)
+		return nil, "", fmt.Errorf("loading r2 config: %w", err)
 	}
 	client := s3.NewFromConfig(r2Cfg, func(o *s3.Options) {
 		o.BaseEndpoint = aws.String(fmt.Sprintf("https://%s.r2.cloudflarestorage.com", cfg.R2AccountID))
@@ -66,9 +63,7 @@ func publishStores(ctx context.Context, cfg config.Config) (published, thumbnail
 		o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
 		o.ResponseChecksumValidation = aws.ResponseChecksumValidationWhenRequired
 	})
-	published = store.NewS3(client, cfg.PublishBucket, cfg.PublishPrefix)
-	thumbnails = store.NewS3(client, cfg.PublishBucket, "")
-	return published, thumbnails, fmt.Sprintf("r2://%s/%s", cfg.PublishBucket, cfg.PublishPrefix), nil
+	return store.NewS3(client, cfg.PublishBucket), "r2://" + cfg.PublishBucket, nil
 }
 
 // titleStore returns where link titles are kept: v1's DynamoDB table if one

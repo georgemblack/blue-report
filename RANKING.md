@@ -16,13 +16,16 @@ Where:
 
 The following rules also apply:
 
-* Only English language posts are counted
+* Only posts marked as English are counted, along with the reposts and likes of those posts
 * Only posts/reposts/likes that have occurred within the time window are counted in the score
 * Only one post/repost/like is counted per user, per link
   * Example: if a user likes five separate posts containing the same link, this is counted as one like
+* Likes of quote posts are not counted (the quote post itself counts as a post)
+* Reposts and likes are only counted while the post is active: if a post goes 12 hours without a repost, like or quote, later ones aren't counted
 * Removal of posts/reposts/likes is not counted
-  * Exampe: if a user likes a post containing a link, then removes the like, this is still counted as one like
-* Posts/reposts/likes associated with the [@theblue.report](https://bsky.app/profile/theblue.report) account are **not** counted
+  * Example: if a user likes a post containing a link, then removes the like, this is still counted as one like
+* Short links and other redirects are followed, so a short link and the page it leads to count as one link
+* Some links are ignored, such as links to Bluesky itself, images and GIFs, non-HTTPS links, and a few sites that mostly share explicit content
 
 The 'posts/reposts/likes' displayed under each link represents the number of each that have occurred in the past week, with the same caveats as above.
 

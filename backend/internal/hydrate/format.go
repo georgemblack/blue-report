@@ -51,8 +51,9 @@ func formatPost(text string) string {
 	return strings.TrimSpace(truncatedURL.ReplaceAllString(text, ""))
 }
 
-// urlKey is how v1 names a link in the metadata table and in thumbnail file
-// names. It must stay exactly the same so v1 and v2 share them.
+// urlKey names a link in the titles table and in thumbnail file names. It
+// must stay exactly the same (it's v1's), or saved titles and thumbnails
+// would no longer be found.
 func urlKey(url string) string {
 	h := fnv.New64a()
 	h.Write([]byte(url))

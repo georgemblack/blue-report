@@ -24,7 +24,6 @@ func TestBuckets(t *testing.T) {
 	c, err := Load(env(map[string]string{
 		"EVENTS_BUCKET":        "blue-report-events",
 		"PUBLISH_BUCKET":       "blue-report",
-		"PUBLISH_PREFIX":       "engine/",
 		"R2_ACCOUNT_ID":        "acct",
 		"R2_ACCESS_KEY_ID":     "id",
 		"R2_SECRET_ACCESS_KEY": "secret",
@@ -36,7 +35,7 @@ func TestBuckets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.MetadataTable != "blue-report-url-metadata" || c.RedirectsTable != "blue-report-redirects" || c.FeedTable != "blue-report-feed-entries" || c.CloudflareAPIToken != "token" || c.EventsBucket != "blue-report-events" || c.PublishBucket != "blue-report" || c.PublishPrefix != "engine/" || c.R2SecretAccessKey != "secret" {
+	if c.MetadataTable != "blue-report-url-metadata" || c.RedirectsTable != "blue-report-redirects" || c.FeedTable != "blue-report-feed-entries" || c.CloudflareAPIToken != "token" || c.EventsBucket != "blue-report-events" || c.PublishBucket != "blue-report" || c.R2SecretAccessKey != "secret" {
 		t.Fatalf("got %+v", c)
 	}
 }

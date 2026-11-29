@@ -35,7 +35,7 @@ const (
 type Feed struct {
 	entries Store
 	files   store.Store
-	baseURL string // public address of files, e.g. "https://data.theblue.report/engine/"
+	baseURL string // public address of files, e.g. "https://data.theblue.report/"
 	logger  *slog.Logger
 
 	published bool // whether the files have been published since startup

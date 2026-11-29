@@ -83,7 +83,7 @@ func run(cfg config.Config, logger *slog.Logger) error {
 		return err
 	}
 	events, eventsWhere := eventStore(awsCfg, cfg)
-	published, thumbnails, publishWhere, err := publishStores(ctx, cfg)
+	published, publishWhere, err := publishStore(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -139,8 +139,8 @@ func run(cfg config.Config, logger *slog.Logger) error {
 	defer stopPublishing()
 	publisherDone := make(chan struct{})
 	go func() {
-		hydrator := hydrate.New(titles, thumbnails, browser, logger)
-		topFeed := feed.New(feedEntries, published, publicURL+cfg.PublishPrefix, logger)
+		hydrator := hydrate.New(titles, published, browser, logger)
+		topFeed := feed.New(feedEntries, published, publicURL, logger)
 		publish.NewPublisher(actor, hydrator, topFeed, published, publishInterval, logger).Run(publishCtx)
 		close(publisherDone)
 	}()

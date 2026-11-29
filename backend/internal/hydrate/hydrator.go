@@ -2,8 +2,8 @@
 // title, a thumbnail, and a few posts worth reading about it.
 //
 // Titles and preview images come from CardyB, or from Browser Run when
-// CardyB can't read a page. It shares v1's titles (DynamoDB) and thumbnails
-// (R2), so links v1 has already seen need no new lookups.
+// CardyB can't read a page. Titles (DynamoDB) and thumbnails (R2) are kept,
+// so each link is only looked up once.
 package hydrate
 
 import (
@@ -55,7 +55,7 @@ const (
 // publisher only, one call at a time.
 type Hydrator struct {
 	titles     Titles
-	thumbnails store.Store // the R2 bucket, without the engine's prefix
+	thumbnails store.Store // the R2 bucket
 	browser    Browser     // nil to use CardyB only
 	logger     *slog.Logger
 	client     *http.Client

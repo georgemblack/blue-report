@@ -29,7 +29,6 @@ resource "aws_ecs_task_definition" "engine" {
         # The site's R2 bucket. Files go at the top (data/top-links.json,
         # feeds/top-day.*), where the website, feedgen and feed readers look.
         { name = "PUBLISH_BUCKET", value = "blue-report" },
-        { name = "PUBLISH_PREFIX", value = "" },
         # Link titles, so a page is only looked up once.
         { name = "METADATA_TABLE", value = aws_dynamodb_table.url_metadata.name },
         # Where the redirect resolver saves what it finds.

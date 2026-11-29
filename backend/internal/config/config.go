@@ -14,12 +14,9 @@ type Config struct {
 	EventsBucket string
 	DataDir      string
 
-	// Where top-links.json and other public files go: an R2 bucket if
-	// PUBLISH_BUCKET is set, otherwise the PUBLISH_DIR folder. Every key is
-	// put under PUBLISH_PREFIX (e.g. "engine/"), so the engine can share a
-	// bucket without overwriting anything else in it.
+	// Where top-links.json, the feeds and thumbnails go: an R2 bucket if
+	// PUBLISH_BUCKET is set, otherwise the PUBLISH_DIR folder.
 	PublishBucket string
-	PublishPrefix string
 	PublishDir    string
 
 	// R2 credentials, required when PUBLISH_BUCKET is set.
@@ -27,8 +24,7 @@ type Config struct {
 	R2AccessKeyID     string
 	R2SecretAccessKey string
 
-	// The DynamoDB table of link titles, shared with v1
-	// (blue-report-url-metadata). Without it, titles are only kept in memory.
+	// The DynamoDB table of link titles (blue-report-url-metadata). Without it, titles are only kept in memory.
 	MetadataTable string
 
 	// The DynamoDB table where the redirect resolver saves what it finds
@@ -59,7 +55,6 @@ func Load(getenv func(string) string) (Config, error) {
 		EventsBucket:        getenv("EVENTS_BUCKET"),
 		DataDir:             or("DATA_DIR", "local-data"),
 		PublishBucket:       getenv("PUBLISH_BUCKET"),
-		PublishPrefix:       getenv("PUBLISH_PREFIX"),
 		PublishDir:          or("PUBLISH_DIR", "local-data/published"),
 		R2AccountID:         getenv("R2_ACCOUNT_ID"),
 		R2AccessKeyID:       getenv("R2_ACCESS_KEY_ID"),

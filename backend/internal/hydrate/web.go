@@ -30,9 +30,9 @@ func (h *Hydrator) card(ctx context.Context, pageURL string) (title, image strin
 	return card.Title, card.Image, nil
 }
 
-// Thumbnails are stored the way v1 stores them, so the two share them:
-// thumbnails/<urlKey>.<jpg|png|gif> at the top of the R2 bucket, served from
-// data.theblue.report.
+// Thumbnails are stored the way v1 stored them, so its saved ones are still
+// used: thumbnails/<urlKey>.<jpg|png|gif> at the top of the R2 bucket,
+// served from data.theblue.report.
 const (
 	thumbnailFolder = "thumbnails/"
 	thumbnailHost   = "https://data.theblue.report/"
